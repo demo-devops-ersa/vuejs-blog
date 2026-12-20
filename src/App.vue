@@ -136,8 +136,10 @@ onMounted(fetchPosts);
       <hr style="margin: 1.5rem 0;" />
       <h3>Comments ({{ selected.comments.length }})</h3>
       <form @submit.prevent="addComment" style="display: grid; gap: 0.5rem; margin-bottom: 1rem;">
-        <input v-model="commentAuthor" placeholder="Your name (optional)" style="padding: 0.5rem;" />
-        <textarea v-model="commentBody" placeholder="Write a comment..." required style="padding: 0.5rem;"></textarea>
+        <label for="comment-author" style="font-size: 0.875rem; font-weight: 500;">Your Name</label>
+        <input id="comment-author" v-model="commentAuthor" placeholder="Your name (optional)" style="padding: 0.5rem;" />
+        <label for="comment-body" style="font-size: 0.875rem; font-weight: 500;">Comment</label>
+        <textarea id="comment-body" v-model="commentBody" placeholder="Write a comment..." required style="padding: 0.5rem;"></textarea>
         <button type="submit" style="padding: 0.5rem; cursor: pointer;">Post Comment</button>
       </form>
       <div v-for="c in selected.comments" :key="c.id" style="padding: 0.5rem 0; border-top: 1px solid #e2e8f0;">
@@ -151,9 +153,12 @@ onMounted(fetchPosts);
         style="display: grid; gap: 0.5rem; padding: 1rem; border: 1px solid #e2e8f0; border-radius: 8px; margin-bottom: 1.5rem;"
       >
         <h2 style="margin: 0;">New Post</h2>
-        <input v-model="newTitle" placeholder="Title" required style="padding: 0.5rem;" />
-        <input v-model="newAuthor" placeholder="Author (optional)" style="padding: 0.5rem;" />
-        <textarea v-model="newContent" placeholder="Content" rows="3" required style="padding: 0.5rem;"></textarea>
+        <label for="post-title" style="font-size: 0.875rem; font-weight: 500;">Title</label>
+        <input id="post-title" v-model="newTitle" placeholder="Title" required style="padding: 0.5rem;" />
+        <label for="post-author" style="font-size: 0.875rem; font-weight: 500;">Author</label>
+        <input id="post-author" v-model="newAuthor" placeholder="Author (optional)" style="padding: 0.5rem;" />
+        <label for="post-content" style="font-size: 0.875rem; font-weight: 500;">Content</label>
+        <textarea id="post-content" v-model="newContent" placeholder="Content" rows="3" required style="padding: 0.5rem;"></textarea>
         <button type="submit" style="padding: 0.5rem; cursor: pointer;">Publish</button>
       </form>
 

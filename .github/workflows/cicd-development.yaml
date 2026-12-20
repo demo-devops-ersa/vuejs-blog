@@ -1,8 +1,8 @@
-name: CI/CD (Staging)
+name: CI/CD (Development)
 
 on:
   push:
-    branches: [staging]
+    branches: [development]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -11,21 +11,11 @@ concurrency:
 env:
   REGISTRY: ghcr.io
   PROJECT: "vuejs-blog"
-  ENVIRONMENT: "staging"
+  ENVIRONMENT: "development"
 
 jobs:
-  quality-and-security:
-    uses: ./.github/workflows/quality-security.yaml
-    permissions:
-      contents: read
-      pull-requests: write
-    with:
-      environment: staging
-    secrets: inherit
-
   build-and-push:
-    needs: quality-and-security
-    environment: staging
+    environment: development
     runs-on: ubuntu-latest
     permissions:
       contents: read

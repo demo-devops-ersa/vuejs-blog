@@ -14,17 +14,7 @@ env:
   ENVIRONMENT: "testing"
 
 jobs:
-  quality-and-security:
-    uses: ./.github/workflows/quality-security.yaml
-    permissions:
-      contents: read
-      pull-requests: write
-    with:
-      environment: testing
-    secrets: inherit
-
   build-and-push:
-    needs: quality-and-security
     environment: testing
     runs-on: ubuntu-latest
     permissions:
