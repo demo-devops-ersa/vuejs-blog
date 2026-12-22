@@ -24,23 +24,31 @@ interface PostDetail {
 
 declare global {
   interface Window {
-    __ENV__?: { API_BASE_URL?: string };
+    __ENV__?: { APP_ENV?: string; API_BASE_URL?: string; CMS_URL?: string };
   }
 }
 
-const apiBaseUrl =
+const appEnv =
+  window.__ENV__?.APP_ENV ||
+  import.meta.env.VITE_APP_ENV ||
+  "local";
+
+const apiBaseUrl = (
   window.__ENV__?.API_BASE_URL ||
   import.meta.env.VITE_API_BASE_URL ||
-  "http://localhost:8080";
+  "http://localhost:8080"
+).replace(/\/+$/, "");
+
+const cmsUrl = (
+  window.__ENV__?.CMS_URL ||
+  import.meta.env.VITE_CMS_URL ||
+  "http://localhost:3000"
+).replace(/\/+$/, "");
 
 const posts = ref<Post[]>([]);
 const selected = ref<PostDetail | null>(null);
 const loading = ref(false);
 const error = ref("");
-
-const newTitle = ref("");
-const newAuthor = ref("");
-const newContent = ref("");
 
 const commentAuthor = ref("");
 const commentBody = ref("");
@@ -50,7 +58,10 @@ async function fetchPosts() {
   error.value = "";
   try {
     const res = await fetch(`${apiBaseUrl}/api/posts`);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(data.error || `HTTP ${res.status}`);
+    }
     posts.value = await res.json();
   } catch (e) {
     error.value = e instanceof Error ? e.message : "Failed to load posts";
@@ -67,25 +78,6 @@ async function openPost(id: number) {
     selected.value = await res.json();
   } catch (e) {
     error.value = e instanceof Error ? e.message : "Failed to load post";
-  }
-}
-
-async function createPost() {
-  if (!newTitle.value.trim() || !newContent.value.trim()) return;
-  const res = await fetch(`${apiBaseUrl}/api/posts`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      title: newTitle.value,
-      author: newAuthor.value,
-      content: newContent.value,
-    }),
-  });
-  if (res.ok) {
-    newTitle.value = "";
-    newAuthor.value = "";
-    newContent.value = "";
-    await fetchPosts();
   }
 }
 
@@ -112,11 +104,26 @@ onMounted(fetchPosts);
 
 <template>
   <main style="font-family: system-ui, sans-serif; max-width: 760px; margin: 0 auto; padding: 2rem 1rem;">
-    <header style="margin-bottom: 1.5rem;">
-      <h1 style="margin: 0;">Vue.js Static Blog</h1>
-      <p style="color: #475569; margin: 0.25rem 0 0;">
-        Connected to Golang Blog API: <code>{{ apiBaseUrl }}</code>
-      </p>
+    <header style="margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem;">
+      <div>
+        <h1 style="margin: 0;">
+          Vue.js Public Blog
+          <span style="font-size: 0.8rem; padding: 0.15rem 0.5rem; background: #e2e8f0; border-radius: 999px; vertical-align: middle;">
+            {{ appEnv }}
+          </span>
+        </h1>
+        <p style="color: #475569; margin: 0.25rem 0 0; font-size: 0.9rem;">
+          API: <code>{{ apiBaseUrl }}</code>
+        </p>
+      </div>
+      <a
+        :href="cmsUrl"
+        target="_blank"
+        rel="noreferrer"
+        style="padding: 0.5rem 0.9rem; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; border-radius: 6px; text-decoration: none; font-size: 0.875rem; font-weight: 500;"
+      >
+        Open CMS Admin &rarr;
+      </a>
     </header>
 
     <p v-if="error" style="color: #dc2626; background: #fef2f2; padding: 0.75rem; border-radius: 6px;">
@@ -136,8 +143,10 @@ onMounted(fetchPosts);
       <hr style="margin: 1.5rem 0;" />
       <h3>Comments ({{ selected.comments.length }})</h3>
       <form @submit.prevent="addComment" style="display: grid; gap: 0.5rem; margin-bottom: 1rem;">
-        <input v-model="commentAuthor" placeholder="Your name (optional)" style="padding: 0.5rem;" />
-        <textarea v-model="commentBody" placeholder="Write a comment..." required style="padding: 0.5rem;"></textarea>
+        <label for="comment-author" style="font-size: 0.875rem; font-weight: 500;">Your Name</label>
+        <input id="comment-author" v-model="commentAuthor" placeholder="Your name (optional)" style="padding: 0.5rem;" />
+        <label for="comment-body" style="font-size: 0.875rem; font-weight: 500;">Comment</label>
+        <textarea id="comment-body" v-model="commentBody" placeholder="Write a comment..." required style="padding: 0.5rem;"></textarea>
         <button type="submit" style="padding: 0.5rem; cursor: pointer;">Post Comment</button>
       </form>
       <div v-for="c in selected.comments" :key="c.id" style="padding: 0.5rem 0; border-top: 1px solid #e2e8f0;">
@@ -146,18 +155,11 @@ onMounted(fetchPosts);
     </section>
 
     <template v-else>
-      <form
-        @submit.prevent="createPost"
-        style="display: grid; gap: 0.5rem; padding: 1rem; border: 1px solid #e2e8f0; border-radius: 8px; margin-bottom: 1.5rem;"
-      >
-        <h2 style="margin: 0;">New Post</h2>
-        <input v-model="newTitle" placeholder="Title" required style="padding: 0.5rem;" />
-        <input v-model="newAuthor" placeholder="Author (optional)" style="padding: 0.5rem;" />
-        <textarea v-model="newContent" placeholder="Content" rows="3" required style="padding: 0.5rem;"></textarea>
-        <button type="submit" style="padding: 0.5rem; cursor: pointer;">Publish</button>
-      </form>
-
       <p v-if="loading">Loading posts...</p>
+      <p v-else-if="!error && posts.length === 0" style="color: #64748b;">
+        No posts published yet. Create posts or run the seeder from the
+        <a :href="cmsUrl" target="_blank" rel="noreferrer" style="color: #2563eb;">CMS Admin</a>.
+      </p>
       <div style="display: grid; gap: 1rem;">
         <article
           v-for="post in posts"
