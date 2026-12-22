@@ -33,17 +33,25 @@ const appEnv =
   import.meta.env.VITE_APP_ENV ||
   "local";
 
-const apiBaseUrl = (
-  window.__ENV__?.API_BASE_URL ||
-  import.meta.env.VITE_API_BASE_URL ||
-  "http://localhost:8080"
-).replace(/\/+$/, "");
+function stripTrailingSlashes(url: string): string {
+  let end = url.length;
+  while (end > 0 && url[end - 1] === "/") {
+    end--;
+  }
+  return url.slice(0, end);
+}
 
-const cmsUrl = (
+const apiBaseUrl = stripTrailingSlashes(
+  window.__ENV__?.API_BASE_URL ||
+    import.meta.env.VITE_API_BASE_URL ||
+    "http://localhost:8080"
+);
+
+const cmsUrl = stripTrailingSlashes(
   window.__ENV__?.CMS_URL ||
-  import.meta.env.VITE_CMS_URL ||
-  "http://localhost:3000"
-).replace(/\/+$/, "");
+    import.meta.env.VITE_CMS_URL ||
+    "http://localhost:3000"
+);
 
 const posts = ref<Post[]>([]);
 const selected = ref<PostDetail | null>(null);
